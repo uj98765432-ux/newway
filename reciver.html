@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Data Receiver</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f8fa;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .btn-danger {
+            background: #e74c3c;
+        }
+        .btn-success {
+            background: #2ecc71;
+        }
+        .btn:hover {
+            opacity: 0.9;
+        }
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .log-entry {
+            border: 1px solid #e1e8ed;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .timestamp {
+            color: #95a5a6;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #e1e8ed;
+            padding: 10px;
+            text-align: left;
+        }
+        .data-table th {
+            background-color: #f5f8fa;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .data-table tr:hover {
+            background-color: #f5f8fa;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #3498db;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="sender.html" class="back-link">← Back to Sender</a>
+    
+    <div class="container">
+        <h1>Login Data Receiver</h1>
+        
+        <div class="controls">
+            <button id="clearBtn" class="btn btn-danger">Clear All Data</button>
+            <button id="exportBtn" class="btn btn-success">Export Data as JSON</button>
+            <button id="refreshBtn" class="btn">Refresh Data</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Total Entries</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="todayCount">0</div>
+                <div class="stat-label">Today's Entries</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="lastEntry">-</div>
+                <div class="stat-label">Last Entry</div>
+            </div>
+        </div>
+        
+        <div id="dataContainer">
+            <div class="empty-state">
+                <i>📝</i>
+                <h3>No data received yet</h3>
+                <p>Submit data from the sender page to see it displayed here.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Storage key for our data
+        const STORAGE_KEY = 'loginDataCollection';
+        
+        // Function to get all stored data
+        function getStoredData() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+        
+        // Function to save data to storage
+        function saveData(data) {
+            const existingData = getStoredData();
+            existingData.push({
+                ...data,
+                id: Date.now() + Math.random().toString(36).substr(2, 9)
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
+            displayData();
+            updateStats();
+        }
+        
+        // Function to display all data
+        function displayData() {
+            const data = getStoredData();
+            const container = document.getElementById('dataContainer');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i>📝</i>
+                        <h3>No data received yet</h3>
+                        <p>Submit data from the sender page to see it displayed here.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Display data in reverse chronological order (newest first)
+            container.innerHTML = data.reverse().map(item => `
+                <div class="log-entry">
+                    <div class="timestamp">${new Date(item.timestamp).toLocaleString()}</div>
+                    <table class="data-table">
+                        <tr><th>Field</th><th>Value</th></tr>
+                        ${Object.entries(item).map(([key, value]) => 
+                            key !== 'id' ? `
+                            <tr>
+                                <td><strong>${key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</strong></td>
+                                <td>${typeof value === 'object' ? JSON.stringify(value, null, 2) : value}</td>
+                            </tr>
+                            ` : ''
+                        ).join('')}
+                    </table>
+                </div>
+            `).join('');
+        }
+        
+        // Function to update statistics
+        function updateStats() {
+            const data = getStoredData();
+            const today = new Date().toDateString();
+            const todayCount = data.filter(item => new Date(item.timestamp).toDateString() === today).length;
+            
+            document.getElementById('totalCount').textContent = data.length;
+            document.getElementById('todayCount').textContent = todayCount;
+            
+            if (data.length > 0) {
+                const lastEntry = new Date(data[data.length - 1].timestamp);
+                document.getElementById('lastEntry').textContent = lastEntry.toLocaleTimeString();
+            }
+        }
+        
+        // Function to clear all data
+        function clearData() {
+            if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
+                localStorage.removeItem(STORAGE_KEY);
+                displayData();
+                updateStats();
+            }
+        }
+        
+        // Function to export data as JSON file
+        function exportData() {
+            const data = getStoredData();
+            if (data.length === 0) {
+                alert('No data to export.');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'login_data.json';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // Function to handle incoming data from URL parameters
+        function checkForIncomingData() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const dataParam = urlParams.get('data');
+            
+            if (dataParam) {
+                try {
+                    const data = JSON.parse(decodeURIComponent(dataParam));
+                    saveData(data);
+                    
+                    // Clean URL after capturing data
+                    const cleanUrl = window.location.origin + window.location.pathname;
+                    window.history.replaceState({}, document.title, cleanUrl);
+                } catch (e) {
+                    console.error('Error parsing incoming data:', e);
+                }
+            }
+        }
+        
+        // Initialize
+        document.getElementById('clearBtn').addEventListener('click', clearData);
+        document.getElementById('exportBtn').addEventListener('click', exportData);
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            displayData();
+            updateStats();
+        });
+        
+        displayData();
+        updateStats();
+        checkForIncomingData();
+        
+        // Listen for storage events (if data is updated from another tab)
+        window.addEventListener('storage', function(event) {
+            if (event.key === STORAGE_KEY) {
+                displayData();
+                updateStats();
+            }
+        });
+        
+        // Periodically check for new data
+        setInterval(() => {
+            displayData();
+            updateStats();
+        }, 2000);
+    </script>
+</body>
+</html>
